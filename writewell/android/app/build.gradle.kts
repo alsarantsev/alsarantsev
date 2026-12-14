@@ -24,12 +24,25 @@ android {
         getByName("main").kotlin.srcDir("../../ui-shared/src")
     }
 
+    // Release signing: set WRITEWELL_KEYSTORE (path to a .jks file), WRITEWELL_KEYSTORE_PASSWORD,
+    // WRITEWELL_KEY_ALIAS and WRITEWELL_KEY_PASSWORD. Without them the release APK is signed with
+    // the debug key, which is fine for trying the app but changes between machines and CI runs.
+    val releaseKeystore = System.getenv("WRITEWELL_KEYSTORE")?.let(::file)?.takeIf { it.isFile }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("WRITEWELL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WRITEWELL_KEY_ALIAS")
+                keyPassword = System.getenv("WRITEWELL_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the CI-built APK installs without extra setup.
-            // Use your own signing config before publishing to Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 
@@ -39,6 +52,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // UI smoke tests run on the JVM with Robolectric (no emulator needed).
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     packaging {
         resources {
@@ -65,4 +81,11 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

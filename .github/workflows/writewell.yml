@@ -1,0 +1,144 @@
+# Builds WriteWell (writewell/ folder): tests, Android APK, Windows installer, macOS disk images.
+# Download the results from the run's "Artifacts" section, or push a tag like
+# writewell-v1.0.0 to publish them as a GitHub Release.
+name: WriteWell
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["writewell-v*"]
+    paths: ["writewell/**", ".github/workflows/writewell.yml"]
+  pull_request:
+    paths: ["writewell/**", ".github/workflows/writewell.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: writewell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Tests + Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Core tests
+        working-directory: writewell
+        run: ./gradlew :core:test
+
+      - name: Install Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" > /dev/null
+
+      - name: Decode signing key (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WRITEWELL_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/writewell.jks"
+            echo "WRITEWELL_KEYSTORE=$RUNNER_TEMP/writewell.jks" >> "$GITHUB_ENV"
+          else
+            echo "No signing key configured: the APK is signed with a temporary debug key."
+          fi
+
+      - name: Android UI tests and release APK
+        working-directory: writewell/android
+        env:
+          WRITEWELL_KEYSTORE_PASSWORD: ${{ secrets.WRITEWELL_KEYSTORE_PASSWORD }}
+          WRITEWELL_KEY_ALIAS: ${{ secrets.WRITEWELL_KEY_ALIAS }}
+          WRITEWELL_KEY_PASSWORD: ${{ secrets.WRITEWELL_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/WriteWell-android.apk
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: WriteWell-android
+          path: writewell/android/app/build/outputs/apk/release/WriteWell-android.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: test-reports
+          path: |
+            writewell/core/build/reports/tests
+            writewell/android/app/build/reports/tests
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            task: packageMsi
+            dir: msi
+          - name: macOS Apple Silicon
+            os: macos-latest
+            task: packageDmg
+            dir: dmg
+          - name: macOS Intel
+            os: macos-15-intel
+            task: packageDmg
+            dir: dmg
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build installer
+        working-directory: writewell
+        shell: bash
+        run: ./gradlew :desktop:${{ matrix.task }}
+
+      - name: Name the installer
+        working-directory: writewell/desktop/build/compose/binaries/main/${{ matrix.dir }}
+        shell: bash
+        run: |
+          suffix=$(echo "${{ matrix.name }}" | tr ' ' '-')
+          for f in WriteWell*; do mv "$f" "WriteWell-${suffix}.${f##*.}"; done
+          ls -la
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: WriteWell-${{ matrix.os }}
+          path: writewell/desktop/build/compose/binaries/main/${{ matrix.dir }}/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/writewell-v')
+    needs: [android, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          pattern: WriteWell-*
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "WriteWell ${GITHUB_REF_NAME#writewell-v}" \
+            --notes "Installers for Windows (.msi), macOS (.dmg) and Android (.apk). See writewell/README.md for setup."

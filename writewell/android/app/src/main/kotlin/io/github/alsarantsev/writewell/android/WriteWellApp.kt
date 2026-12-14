@@ -17,7 +17,8 @@ import java.io.File
 class WriteWellApp : Application() {
     lateinit var settings: SettingsRepository
         private set
-    val engines: EngineProvider by lazy { DefaultEngineProvider() }
+    /** Checking engines (LanguageTool and Claude). Tests swap in offline fakes. */
+    var engines: EngineProvider = DefaultEngineProvider()
 
     override fun onCreate() {
         super.onCreate()

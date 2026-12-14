@@ -161,6 +161,7 @@ private fun StatusLine(state: CheckState) {
                 text = when {
                     !state.started -> "Ready"
                     state.isBusy && count == 0 -> "Checking…"
+                    count == 0 && state.isModified -> "All done"
                     count == 0 -> "No issues found"
                     count == 1 -> "1 suggestion"
                     else -> "$count suggestions"
