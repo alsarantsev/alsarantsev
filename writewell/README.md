@@ -84,12 +84,9 @@ into the editor. Turn the double-copy shortcut off in Settings if it gets in you
 If the text can't be edited (a web page, for example) use **Copy**. Other ways:
 
 - **Share** text to WriteWell from any app's Share menu.
-- **Floating button** (optional, Settings): a small ✓ bubble appears when you select text in
-  an editable field, for apps that don't show "Check writing" in their menu. It uses an Android
-  accessibility service, so Android asks you to turn it on in Settings → Accessibility. On
-  Android 13+ with a downloaded APK, first open WriteWell's App info → ⋮ → **Allow restricted
-  settings**. The service only watches for text selection in editable fields; text is sent for
-  checking only when you tap the bubble.
+- Copy the text and paste it into WriteWell's **Check** tab.
+
+WriteWell needs no special permissions on Android, only internet access for the checks.
 
 ## Claude API key (optional)
 
@@ -125,11 +122,9 @@ by default in WriteWell).
 - **Hebrew**: LanguageTool doesn't support it; with a Claude key, choose Hebrew in Settings →
   Language and Claude checks it. Russian, English and most European languages work with both.
 - Some Android apps don't show **Check writing** in their selection menu (and some, like
-  certain secure fields, block it). Use Share or the floating button there.
+  certain secure fields, block it). Use Share, or copy and paste into the Check tab.
 - Replace on desktop works by pasting into the app you came from; a few apps block simulated
   paste. Use Copy and paste yourself.
-- Publishing to Google Play would need changes: Google restricts accessibility services to
-  accessibility tools, so the floating button may not be allowed there.
 - Built and tested on Linux (unit tests, Android UI tests with Robolectric, the desktop app in a
   virtual display). Not yet tested on real Windows, macOS or Android devices.
 
@@ -171,7 +166,7 @@ builds, set the same names as environment variables, with `WRITEWELL_KEYSTORE` p
 | `core/` | Checking engines (LanguageTool, Claude), merging suggestions, undo, settings. Plain Kotlin, with tests. |
 | `ui-shared/` | Compose UI used by both apps: suggestion list, highlights, settings form. |
 | `desktop/` | Windows/macOS/Linux tray app (Compose Desktop): shortcut, pop-up, paste-back. |
-| `android/` | Android app: selection-menu action, Share target, floating button. Separate Gradle build. |
+| `android/` | Android app: selection-menu action and Share target. Separate Gradle build. |
 
 ## License
 

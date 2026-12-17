@@ -1,7 +1,6 @@
 package io.github.alsarantsev.writewell.android
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -42,11 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import io.github.alsarantsev.writewell.ui.CheckPanel
 import io.github.alsarantsev.writewell.ui.Hint
 import io.github.alsarantsev.writewell.ui.Section
@@ -133,42 +129,9 @@ class MainActivity : ComponentActivity() {
         val settings by writeWell.settings.flow.collectAsState()
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(12.dp)) {
             SettingsForm(settings, writeWell.settings::update) {
-                FloatingButtonSection()
                 Section("Privacy") {
                     Hint("Text is sent only to the services you turn on above: LanguageTool and/or Anthropic (Claude). Your API key is stored only on this device.")
                 }
-            }
-        }
-    }
-
-    @Composable
-    private fun FloatingButtonSection() {
-        // Re-read when returning from system settings.
-        var enabled by remember { mutableStateOf(FloatingButtonService.isEnabled(this)) }
-        val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(lifecycleOwner) {
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { enabled = FloatingButtonService.isEnabled(this@MainActivity) }
-        }
-        Section("Floating button (optional)") {
-            Text(if (enabled) "On: a ✓ button appears when you select text in a text field." else "Off")
-            Hint(
-                "Some apps hide \"Check writing\" from their selection menu. The floating button works there too. " +
-                    "It uses Android's accessibility service only to see which text you selected in the field you are editing; " +
-                    "WriteWell reads that text only when you tap the button and sends it only to the checkers you turned on.",
-            )
-            if (FloatingButtonService.mayNeedRestrictedSettings) {
-                Hint(
-                    "If Android says the setting is restricted (common for apps installed from a file): open App info for WriteWell, " +
-                        "tap ⋮ › Allow restricted settings, then try again.",
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
-                    Text(if (enabled) "Turn off" else "Turn on")
-                }
-                OutlinedButton(onClick = {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }) { Text("App info") }
             }
         }
     }
@@ -187,8 +150,7 @@ class MainActivity : ComponentActivity() {
             }
             Section("Other ways") {
                 Text("• Share text to WriteWell from any app's Share menu.")
-                Text("• Turn on the floating button (Settings) for apps without \"Check writing\" in their menu.")
-                Text("• Paste text into the Check tab.")
+                Text("• If an app has no \"Check writing\" in its menu, copy the text and paste it into the Check tab.")
             }
             Section("Get better suggestions") {
                 Text("LanguageTool (free) checks spelling and grammar. Add a Claude API key for wording and coherence suggestions and rewrites.")

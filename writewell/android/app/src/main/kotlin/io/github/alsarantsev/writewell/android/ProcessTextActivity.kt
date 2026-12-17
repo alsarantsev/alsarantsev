@@ -47,32 +47,29 @@ import io.github.alsarantsev.writewell.ui.panelActions
 
 /**
  * Opens as a sheet over the current app when the user picks "Check writing" from the
- * text-selection menu, shares text to WriteWell, or taps the floating button.
+ * text-selection menu or shares text to WriteWell.
  */
 class ProcessTextActivity : ComponentActivity() {
 
     private val model: CheckViewModel by viewModels()
 
-    private enum class Origin { SELECTION_MENU, SHARE, FLOATING_BUTTON }
+    private enum class Origin { SELECTION_MENU, SHARE }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         val origin = when {
-            intent.hasExtra(EXTRA_REQUEST_ID) -> Origin.FLOATING_BUTTON
             intent.action == Intent.ACTION_SEND -> Origin.SHARE
             else -> Origin.SELECTION_MENU
         }
         val text = when (origin) {
             Origin.SHARE -> intent.getStringExtra(Intent.EXTRA_TEXT)
-            Origin.FLOATING_BUTTON -> intent.getStringExtra(EXTRA_TEXT)
             Origin.SELECTION_MENU -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
         }.orEmpty()
         val readOnly = when (origin) {
             Origin.SELECTION_MENU -> intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
             Origin.SHARE -> true
-            Origin.FLOATING_BUTTON -> false
         }
         model.startOnce(text)
 
@@ -94,7 +91,6 @@ class ProcessTextActivity : ComponentActivity() {
     private fun replace(origin: Origin, text: String) {
         when (origin) {
             Origin.SELECTION_MENU -> setResult(RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, text))
-            Origin.FLOATING_BUTTON -> SelectionBridge.complete(intent.getStringExtra(EXTRA_REQUEST_ID).orEmpty(), text, this)
             Origin.SHARE -> copyToClipboard(text)
         }
         finish()
@@ -145,10 +141,5 @@ class ProcessTextActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    companion object {
-        const val EXTRA_TEXT = "io.github.alsarantsev.writewell.TEXT"
-        const val EXTRA_REQUEST_ID = "io.github.alsarantsev.writewell.REQUEST_ID"
     }
 }

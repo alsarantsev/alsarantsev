@@ -4,6 +4,4 @@
     <!-- Shown in the text-selection menu of other apps. -->
     <string name="process_text_label">Check writing</string>
     <string name="share_label">Check with WriteWell</string>
-    <string name="a11y_label">WriteWell floating button</string>
-    <string name="a11y_description">Shows a small WriteWell button when you select text in an editable field, so you can check it in apps whose selection menu has no \"Check writing\" item. WriteWell reads the selected text only when you tap the button, and sends it only to the checking services you turned on in WriteWell\'s settings. Nothing else on your screen is collected or stored.</string>
 </resources>
